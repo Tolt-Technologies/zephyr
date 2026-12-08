@@ -85,14 +85,13 @@ void __printf_like(1, 2) assert_print(const char *fmt, ...);
 extern "C" {
 #endif
 
-/* Without CONFIG_ASSERT_TEST the hook never returns -- every in-tree
- * implementation ends in k_panic(). Saying so lets a static analyser narrow
- * the asserted value afterwards instead of reporting the check and the
- * following dereference as a possible null dereference. */
-#ifdef CONFIG_ASSERT_TEST
-#define __ASSERT_POST_ACTION_NORETURN
-#else
+/* Only Cortex-M's ARCH_EXCEPT is known not to return; elsewhere k_panic()
+ * may fall back to z_fatal_error(), which can.
+ */
+#if defined(CONFIG_CPU_CORTEX_M) && !defined(CONFIG_ASSERT_TEST)
 #define __ASSERT_POST_ACTION_NORETURN FUNC_NORETURN
+#else
+#define __ASSERT_POST_ACTION_NORETURN
 #endif
 
 #ifdef CONFIG_ASSERT_NO_FILE_INFO
