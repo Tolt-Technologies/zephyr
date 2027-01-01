@@ -527,8 +527,14 @@ static int cdc_ecm_send(const struct device *dev, struct net_pkt *const pkt)
 
 	if (!atomic_test_bit(&data->state, CDC_ECM_DATA_IFACE_ENABLED) ||
 	    !atomic_test_bit(&data->state, CDC_ECM_IFACE_UP)) {
-		LOG_INF("Configuration is not enabled or interface not ready");
+		LOG_DBG("Configuration is not enabled or interface not ready");
 		return -EACCES;
+	}
+
+	/* Per-frame path: a visible message here would feed a network log backend */
+	if (usbd_is_suspended(usbd_class_get_ctx(c_data))) {
+		LOG_DBG("USB device is suspended, drop");
+		return -EBUSY;
 	}
 
 	if (k_sem_take(&data->sync_sem, K_MSEC(CONFIG_USBD_CDC_ECM_TX_TIMEOUT)) != 0) {
